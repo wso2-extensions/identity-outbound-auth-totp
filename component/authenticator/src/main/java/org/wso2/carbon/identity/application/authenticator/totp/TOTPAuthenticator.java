@@ -1333,11 +1333,15 @@ public class TOTPAuthenticator extends AbstractApplicationAuthenticator
     private boolean isEnrollmentBlockedByRequiredAmr(HttpServletRequest request, AuthenticationContext context)
             throws AuthenticationFailedException {
 
-        // The rule check also clears the pending authenticator reported to the endpoint when it is satisfied.
-        if (FrameworkUtils.isRequiredAmrForEnrollmentSatisfied(context, getRuntimeParams(context), getName())) {
+        Map<String, String> runtimeParams = getRuntimeParams(context);
+        if (runtimeParams == null
+                || StringUtils.isBlank(runtimeParams.get(FrameworkConstants.REQUIRED_AMR_FOR_ENROLLMENT))
+                || !isEnrollmentFlow(request, context)) {
+            context.getEndpointParams().remove(FrameworkConstants.ENROLLMENT_PENDING_AUTHENTICATOR);
             return false;
         }
-        if (!isEnrollmentFlow(request, context)) {
+        // The rule check also clears the pending authenticator reported to the endpoint when it is satisfied.
+        if (FrameworkUtils.isRequiredAmrForEnrollmentSatisfied(context, runtimeParams, getName())) {
             return false;
         }
         if (LoggerUtils.isDiagnosticLogsEnabled()) {

@@ -632,6 +632,31 @@ public class TOTPAuthenticatorTest {
                 .containsKey(FrameworkConstants.ENROLLMENT_PENDING_AUTHENTICATOR));
     }
 
+    @Test(description = "Test case for process() method when a user who is already enrolled with TOTP logs in " +
+            "while the AMR required for enrollment is not satisfied.")
+    public void testProcessDoesNotReportPendingEnrollmentForUserEnrolledWithTOTP() throws Exception {
+
+        AuthenticationContext authenticationContext = buildContextForEnrollmentWithRequiredAmr();
+        // The user already has a TOTP secret, hence nothing is enrolled in this login.
+        Map<String, String> secretKeyClaim = new HashMap<>();
+        secretKeyClaim.put(TOTPAuthenticatorConstants.SECRET_KEY_CLAIM_URL, "ExistingSecretKey");
+        when(userStoreManager.getUserClaimValues("admin", new String[]
+                {TOTPAuthenticatorConstants.SECRET_KEY_CLAIM_URL}, null)).thenReturn(secretKeyClaim);
+        authenticationContext.setProperty(TOTPAuthenticatorConstants.AUTHENTICATION,
+                TOTPAuthenticatorConstants.AUTHENTICATOR_NAME);
+        doNothing().when(spy).initiateAuthenticationRequest(httpServletRequest, httpServletResponse,
+                authenticationContext);
+
+        AuthenticatorFlowStatus status = spy.process(httpServletRequest, httpServletResponse,
+                authenticationContext);
+
+        Assert.assertEquals(status, AuthenticatorFlowStatus.INCOMPLETE,
+                "The step should not be failed for a user who is already enrolled with TOTP.");
+        Assert.assertFalse(authenticationContext.getEndpointParams()
+                        .containsKey(FrameworkConstants.ENROLLMENT_PENDING_AUTHENTICATOR),
+                "An enrollment should not be reported as pending for a user who is already enrolled with TOTP.");
+    }
+
     private AuthenticationContext buildContextForEnrollmentWithRequiredAmr() throws Exception {
 
         String username = "admin";
